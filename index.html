@@ -1,0 +1,284 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Otobüs Bileti Uygulaması</title>
+
+    <style>
+        :root{
+            --primary:#2c3e50;
+            --secondary:#e74c3c;
+            --bg:#f0f2f5;
+            --success:#27ae60;
+        }
+
+        body{
+            font-family:'Segoe UI',sans-serif;
+            background-color:var(--bg);
+            margin:0;
+            padding:20px;
+        }
+
+        .container{
+            background:white;
+            padding:2rem;
+            border-radius:15px;
+            box-shadow:0 5px 15px rgba(0,0,0,0.1);
+            max-width:800px;
+            margin:auto;
+        }
+
+        h2{text-align:center;color:var(--primary);}
+
+        .form-row{display:flex;gap:10px;margin-bottom:15px;flex-wrap:wrap;}
+        .form-group{flex:1;min-width:160px;}
+        label{display:block;font-size:14px;margin-bottom:5px;color:#555;}
+        select,input{width:100%; padding:10px; border:1px solid #ddd; border-radius:6px; box-sizing: border-box;}
+
+        button.btn-sorgula{
+            width:100%; padding:12px; background:var(--secondary); color:white;
+            border:none; border-radius:6px; cursor:pointer; font-weight:bold;
+        }
+
+        .bilet-kart{
+            background:#f8f9fa; border:1px solid #dee2e6; padding:15px;
+            border-radius:10px; margin-top:20px; display:flex;
+            justify-content:space-between; align-items:center; transition: 0.3s;
+        }
+
+        .bilet-kart.aktif-bilet { border-color: var(--success); background-color: #f0fff4; }
+
+        .btn-sec { background: var(--primary); color: white; border: none; padding: 8px 15px; border-radius: 5px; cursor: pointer; }
+
+        .koltuk-alani{
+            background: #fff; padding: 15px; border: 1px solid #dee2e6;
+            border-top: none; display: none; grid-template-columns: repeat(6, 1fr);
+            gap: 8px; border-radius: 0 0 10px 10px;
+        }
+
+        .koltuk{ padding:10px 0; border:1px solid #ccc; cursor:pointer; background:#f9f9f9; font-size: 12px; border-radius: 4px; }
+        .koltuk.secili{ background:var(--success); color:white; border-color: var(--success); }
+
+        .odeme-alani { grid-column: span 6; margin-top: 15px; padding-top: 15px; border-top: 1px dashed #ccc; display: none; text-align: right; }
+        .btn-odeme { background: var(--success); color: white; border: none; padding: 10px 20px; border-radius: 6px; cursor: pointer; font-weight: bold; }
+
+        #sayfa-odeme { display: none; }
+        .odeme-formu { display: flex; flex-direction: column; gap: 15px; margin-top: 20px; }
+        .kart-bilgi { border: 1px solid #ddd; padding: 20px; border-radius: 10px; background: #fdfdfd; }
+        .geri-don { color: var(--primary); cursor: pointer; display: inline-block; margin-bottom: 20px; font-weight: bold; }
+        .ozet-bilgi { background: #e8f4fd; padding: 15px; border-radius: 8px; margin-bottom: 20px; color: #2c3e50; }
+    </style>
+</head>
+
+<body>
+
+<div id="sayfa-sorgulama" class="container">
+    <h2>🚌 Otobüs Bileti Sorgula</h2>
+    <div class="form-row">
+        <div class="form-group">
+            <label>Nereden:</label>
+            <select id="kalkis">
+                <option>İstanbul</option><option>Ankara</option><option>İzmir</option>
+                <option>Bursa</option><option>Antalya</option><option>Adana</option>
+                <option>Konya</option><option>Samsun</option>
+            </select>
+        </div>
+        <div class="form-group">
+            <label>Nereye:</label>
+            <select id="varis">
+                <option>Ankara</option><option>İstanbul</option><option>İzmir</option>
+                <option>Bursa</option><option>Antalya</option><option>Adana</option>
+                <option>Konya</option><option>Samsun</option>
+            </select>
+        </div>
+    </div>
+    <div class="form-group" style="margin-bottom: 15px;">
+        <label>Tarih:</label>
+        <input type="date" id="tarih">
+    </div>
+    <button class="btn-sorgula" onclick="sorgula()">Biletleri Listele</button>
+    <div id="bilet-listesi"></div>
+</div>
+
+<div id="sayfa-odeme" class="container">
+    <div class="geri-don" onclick="sayfaDegistir('sorgula')">⬅ Geri Dön</div>
+    <h2>💳 Ödeme Bilgileri</h2>
+    
+    <div id="odeme-ozet" class="ozet-bilgi"></div>
+
+    <div class="kart-bilgi">
+        <div class="odeme-formu">
+            <div class="form-group">
+                <label>Kart Üzerindeki İsim</label>
+                <input type="text" id="kartAd" placeholder="Ad Soyad">
+            </div>
+            <div class="form-group">
+                <label>Kart Numarası (16 Hane)</label>
+                <input type="text" id="kartNo" placeholder="0000 0000 0000 0000" maxlength="19">
+            </div>
+            <div class="form-row">
+                <div class="form-group">
+                    <label>Son Kullanma (AA/YY)</label>
+                    <input type="text" id="kartTarih" placeholder="01/25" maxlength="5">
+                </div>
+                <div class="form-group">
+                    <label>CVV (3 Hane)</label>
+                    <input type="text" id="kartCvv" placeholder="*" maxlength="3">
+                </div>
+            </div>
+            <button class="btn-sorgula" style="background: var(--success);" onclick="odemeDogrula()">Ödemeyi Tamamla</button>
+        </div>
+    </div>
+</div>
+
+<script>
+    // Tarih Ayarı
+    const today = new Date().toISOString().split("T")[0];
+    document.getElementById("tarih").min = today;
+    document.getElementById("tarih").value = today;
+
+    const sehirMesafe = { "İstanbul": 0, "Bursa": 155, "Ankara": 445, "İzmir": 480, "Konya": 680, "Antalya": 710, "Adana": 940, "Samsun": 750 };
+    const seferler = [
+        { saat:"07:00", firma:"Voltura Turizm", tabanFiyat:420 },
+        { saat:"08:30", firma:"Demirtaş Turizm", tabanFiyat:460 },
+        { saat:"10:00", firma:"Ben Turizm", tabanFiyat:400 },
+        { saat:"11:30", firma:"Pamukkale Turizm", tabanFiyat:500 },
+        { saat:"13:10", firma:"Turan Turizm", tabanFiyat:440 },
+        { saat:"15:05", firma:"Pamukkale Turizm", tabanFiyat:380 },
+        { saat:"16:30", firma:"Bozkır Turizm", tabanFiyat:470 },
+        { saat:"18:00", firma:"Doruk Turizm", tabanFiyat:450 },
+        { saat:"20:15", firma:"Turan Turizm", tabanFiyat:520 },
+        { saat:"21:30", firma:"Pamukkale Turizm", tabanFiyat:480 },
+        { saat:"23:20", firma:"Ben Turizm", tabanFiyat:430 }
+
+    ];
+
+    function sorgula() {
+        const liste = document.getElementById("bilet-listesi");
+        const kalkis = document.getElementById("kalkis").value;
+        const varis = document.getElementById("varis").value;
+        if (kalkis === varis) { alert("Kalkış ve varış noktası aynı olamaz!"); return; }
+
+        const mesafeFarki = Math.abs(sehirMesafe[kalkis] - sehirMesafe[varis]);
+        let mesafeUcreti = Math.min(Math.round(mesafeFarki * 0.4), 400);
+        liste.innerHTML = ""; 
+        
+        seferler.forEach((s, i) => {
+            let sonFiyat = Math.round((s.tabanFiyat + mesafeUcreti) / 10) * 10;
+            const biletDiv = document.createElement('div');
+            biletDiv.innerHTML = `
+                <div class="bilet-kart" id="kart-${i}">
+                    <div style="padding-left:15px"><div class="saat">${s.saat}</div><small>${s.firma}</small></div>
+                    <div style="text-align:center"><div class="fiyat">${sonFiyat} TL</div><small>${kalkis} > ${varis}</small></div>
+                    <div style="padding-right:15px"><button class="btn-sec" onclick="koltuklariAcKapa(${i})">Seç</button></div>
+                </div>
+                <div class="koltuk-alani" id="koltuk-alani-${i}">
+                    <div id="koltuk-grid-${i}" style="display:contents"></div>
+                    <div class="odeme-alani" id="odeme-alani-${i}">
+                        <button class="btn-odeme" onclick="odemeEkraninaGec('${s.firma}', '${s.saat}', ${sonFiyat}, ${i})">Ödemeye Geç</button>
+                    </div>
+                </div>
+            `;
+            liste.appendChild(biletDiv);
+
+            const grid = document.getElementById("koltuk-grid-" + i);
+            for (let k = 1; k <= 24; k++) {
+                const btn = document.createElement("button");
+                btn.className = "koltuk"; btn.innerText = k;
+                btn.onclick = () => koltukSec(btn, i);
+                grid.appendChild(btn);
+            }
+        });
+    }
+
+    function koltukSec(btn, id) {
+        btn.classList.toggle('secili');
+        const kart = document.getElementById("kart-" + id);
+        const odemeAlani = document.getElementById("odeme-alani-" + id);
+        const seciliSayisi = document.getElementById("koltuk-grid-" + id).querySelectorAll('.koltuk.secili').length;
+        if (seciliSayisi > 0) { kart.classList.add("aktif-bilet"); odemeAlani.style.display = "block"; } 
+        else { kart.classList.remove("aktif-bilet"); odemeAlani.style.display = "none"; }
+    }
+
+    function koltuklariAcKapa(id) {
+        const hedef = document.getElementById("koltuk-alani-" + id);
+        document.querySelectorAll('.koltuk-alani').forEach((el, index) => {
+            if(index !== id) {
+                el.style.display = "none";
+                if(el.querySelectorAll('.koltuk.secili').length === 0) document.getElementById("kart-" + index).classList.remove("aktif-bilet");
+            }
+        });
+        hedef.style.display = (hedef.style.display === "grid") ? "none" : "grid";
+    }
+
+
+    // Kart No Maskeleme (4 rakamda bir boşluk)
+    document.getElementById("kartNo").addEventListener("input", function(e) {
+        let v = e.target.value.replace(/\s+/g, '').replace(/[^0-9]/gi, '');
+        let matches = v.match(/\d{4,16}/g);
+        let match = matches && matches[0] || '';
+        let parts = [];
+        for (let i=0, len=match.length; i<len; i+=4) {
+            parts.push(match.substring(i, i+4));
+        }
+        if (parts.length) { e.target.value = parts.join(' '); }
+    });
+
+    // Ödeme Doğrulama Fonksiyonu
+    function odemeDogrula() {
+        const ad = document.getElementById("kartAd").value.trim();
+        const no = document.getElementById("kartNo").value.replace(/\s/g, ''); // Boşlukları silip kontrol et
+        const tarih = document.getElementById("kartTarih").value;
+        const cvv = document.getElementById("kartCvv").value;
+
+        if (ad.length < 5) {
+            alert("Lütfen geçerli bir isim giriniz.");
+            return;
+        }
+        if (no.length !== 16) {
+            alert("Kart numarasını 16 haneli olacak şekilde giriniz.");
+            return;
+        }
+        // Tarih formatı kontrolü (AA/YY ve 5 karakter)
+        const tarihRegex = /^[0-9]{2}\/[0-9]{2}$/;
+        if (!tarihRegex.test(tarih)) {
+            alert("Son kullanma tarihi AA/YY formatında (Örn: 05/28) giriniz.");
+            return;
+        }
+        if (cvv.length !== 3) {
+            alert("CVV kodunu 3 haneli olacak şekilde giriniz.");
+            return;
+        }
+
+        alert("Ödemeniz başarıyla alındı! Biletiniz telefonunuza SMS olarak gönderilecektir.");
+        location.reload(); // Başarılıysa sayfayı yenile
+    }
+
+    function sayfaDegistir(sayfa) {
+        if(sayfa === 'odeme') {
+            document.getElementById("sayfa-sorgulama").style.display = "none";
+            document.getElementById("sayfa-odeme").style.display = "block";
+            window.scrollTo(0,0);
+        } else {
+            document.getElementById("sayfa-sorgulama").style.display = "block";
+            document.getElementById("sayfa-odeme").style.display = "none";
+        }
+    }
+
+    function odemeEkraninaGec(firma, saat, fiyat, id) {
+        const seciliKoltuklar = Array.from(document.getElementById("koltuk-grid-" + id).querySelectorAll('.koltuk.secili')).map(k => k.innerText);
+        const toplamTutar = seciliKoltuklar.length * fiyat;
+        
+        document.getElementById("odeme-ozet").innerHTML = `
+            <strong>Firma:</strong> ${firma} | <strong>Saat:</strong> ${saat}<br>
+            <strong>Güzergah:</strong> ${document.getElementById("kalkis").value} > ${document.getElementById("varis").value}<br>
+            <strong>Seçilen Koltuklar:</strong> ${seciliKoltuklar.join(", ")}<br>
+            <strong>Toplam Tutar:</strong> <span style="font-size: 1.2rem; color: #e74c3c;">${toplamTutar} TL</span>
+        `;
+        sayfaDegistir('odeme');
+    }
+</script>
+
+</body>
+</html>
